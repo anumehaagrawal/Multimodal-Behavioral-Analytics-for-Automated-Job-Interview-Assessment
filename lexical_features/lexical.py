@@ -44,7 +44,7 @@ def main():
 	for i in data:
 		speechFeatures(i[0],i[1])
 	print(finalData)
-	with open('result.csv', 'w', newline='') as file:
+	with open('~/MajorProject/Results/result.csv', 'w', newline='') as file:
 		writer = csv.writer(file)
 		writer.writerows(finalData)
 if __name__ == '__main__':
