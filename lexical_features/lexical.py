@@ -1,7 +1,7 @@
 import wave
 import contextlib
 import csv
-fname = 'P3.wav'
+
 
 data = []
 finalData = []
@@ -23,7 +23,7 @@ def readCsv(fname):
 
 			data.append(temp)
 
-def counts(id,text):
+def speechFeatures(id,text):
 	
 	duration = calculateDuration(id+'.wav')
 	words = text.split()
@@ -32,15 +32,20 @@ def counts(id,text):
 	uniqueCountWords = len(unique_words)
 	wps = countWords/duration
 	uwps = uniqueCountWords/duration
-	noFillers = text.replace('like','').replace('uhh','').replace('um','').replace('umm','').replace('Umm','').replace('Mmm-hmm','').replace('hmm','').replace('Ahh','')
-	countWithoutFillers = countWords
+	
+	removeFillers = text.replace('like','').replace('uhh','').replace('um','').replace('umm','').replace('Umm','').replace('Mmm-hmm','').replace('hmm','').replace('Ahh','').replace('basically','')
+	countremoveFillers = len(removeFillers.split())
+	countFillers = countWords - countremoveFillers
 
-	finalData.append([id, countWords, uniqueCountWords, wps, uwps, countWithoutFillers])
+	finalData.append([id, countWords, uniqueCountWords, wps, uwps, countFillers])
 
 def main():     
-	readCsv('p3.csv')
+	readCsv('~/MajorProject/Labels/transcripts.csv')
 	for i in data:
-		counts(i[0],i[1])
+		speechFeatures(i[0],i[1])
 	print(finalData)
+	with open('result.csv', 'w', newline='') as file:
+		writer = csv.writer(file)
+		writer.writerows(finalData)
 if __name__ == '__main__':
 	main()
