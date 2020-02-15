@@ -40,11 +40,11 @@ def speechFeatures(id,text):
 	finalData.append([id, countWords, uniqueCountWords, wps, uwps, countFillers])
 
 def main():     
-	readCsv('~/MajorProject/Labels/transcripts.csv')
+	readCsv('/home/rosageorge97/MajorProject/Labels/transcripts.csv')
 	for i in data:
 		speechFeatures(i[0],i[1])
 	print(finalData)
-	with open('~/MajorProject/Results/result.csv', 'w', newline='') as file:
+	with open('/home/rosageorge97/MajorProject/Results/result.csv', 'w', newline='') as file:
 		writer = csv.writer(file)
 		writer.writerows(finalData)
 if __name__ == '__main__':
