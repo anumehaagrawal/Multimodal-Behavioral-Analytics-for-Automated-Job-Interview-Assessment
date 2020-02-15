@@ -4,6 +4,7 @@ import imutils
 import dlib
 import cv2
 import math
+import pandas as pd
 
 model_points = np.array([
 							(0.0, 0.0, 0.0),             # Nose tip
@@ -165,9 +166,14 @@ def generateVideoFeatures(path):
 			feature_vec.append(image_pt)
 	single_vec = prepare_vector(ypr, feature_vec)
 	return single_vec
-print(generateVideoFeatures("P1.avi"))
+paths = [ "P1.avi"]
+vect = []
+for i in paths:
+	vec = generateVideoFeatures(i)
+	vect.append(vec)
 
-
+my_df = pd.DataFrame(vect)
+my_df.to_csv('out_face.csv', index=False, header=False)
 # mouth 239 155 253 162
 # inner_mouth 240 155 251 160
 # right_eyebrow 234 133 245 139
