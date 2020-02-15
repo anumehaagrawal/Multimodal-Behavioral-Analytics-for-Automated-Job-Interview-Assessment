@@ -37,93 +37,135 @@ def getYRP(image_points, size):
 	pitch = math.degrees(math.asin(math.sin(pitch)))
 	roll = -math.degrees(math.asin(math.sin(roll)))
 	yaw = math.degrees(math.asin(math.sin(yaw)))
-	print("YRP")
-	print(yaw, roll, pitch)
-	return yaw, roll, pitch
+	#print("YRP")
+	#print(yaw, roll, pitch)
+	return yaw/100, roll/100, pitch/100
 	
 def getArray(landmarks):
 	image_points = np.array([
                             (landmarks[0][0], landmarks[0][1]),     # Nose tip
-                            (landmarks[1][0], landmarks[1][1]),   # Chin
+                            (landmarks[1][0], landmarks[1][1]),     # Chin
                             (landmarks[2][0], landmarks[2][1]),     # Left eye left corner
                             (landmarks[3][0], landmarks[3][1]),     # Right eye right corne
                             (landmarks[4][0], landmarks[4][1]),     # Left Mouth corner
                             (landmarks[5][0], landmarks[5][1])      # Right mouth corner
                         ], dtype="double")
 	return image_points
-detector = dlib.get_frontal_face_detector()
-predictor = dlib.shape_predictor("shape_predictor_68_face_landmarks.dat")
-count = 0
-success = 1
-vidObj = cv2.VideoCapture("P1.avi") 
-feature_vec = []
-
-
-while count <1: 
-	success, image = vidObj.read() 
-	file_name = str(count) + "frame.jpg"
-	cv2.imwrite(file_name, image)
-	count+=1
-	image = cv2.imread(file_name)
-	image = imutils.resize(image, width=500)
-	size = image.shape
-	gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-	# detect faces in the grayscale image
-
-	rects = detector(gray, 1)
+def prepare_vector(ypr, feature_vec):
+	n = len(ypr)
+	single_vec = [0 for i in range(15)]
+	for j in range(3):
+		for i in range(n):
+			single_vec[j] = single_vec[j] + abs(ypr[i][j])
 	
-	# determine the facial landmarks for the face region, then
-	# convert the landmark (x, y)-coordinates to a NumPy array
-	if(len(rects) == 0):
-		continue
-	shape = predictor(gray, rects[0])
-	shape = face_utils.shape_to_np(shape)
-	# nose, chin,left eye lc, right eye rc left mouth corner, right mouth corner
-	ans = []
-	# loop over the face parts individually
-	for (name, (i, j)) in face_utils.FACIAL_LANDMARKS_IDXS.items():
-		# clone the original image so we can draw on it, then
-		# display the name of the face part on the image
-		clone = image.copy()
-		cv2.putText(clone, name, (10, 30), cv2.FONT_HERSHEY_SIMPLEX,
-			0.7, (0, 0, 255), 2)
-		# loop over the subset of facial landmarks, drawing the
-		# specific face part
-		
-		for (x, y) in shape[i:j]:
-			cv2.circle(clone, (x, y), 1, (0, 0, 255), -1)
-		(x, y, w, h) = cv2.boundingRect(np.array([shape[i:j]]))
-		roi = image[y:y + h, x:x + w]
-		if name == "nose":
-			ans.append([x+w/2,y+h/2])
-		elif name == "jaw":
-			ans.append([x+w/2, y+h])
-		elif name == "mouth":
-			ans.append([x,y])
-			ans.append([x+w,y+h])
-		elif name == "right_eye":
-			ans.append([x+w,y+h/2])
-		elif name == "left_eye":
-			ans.append([x,y+h/2])
-		roi = imutils.resize(roi, width=250, inter=cv2.INTER_CUBIC)
-		# show the particular face part
-		
-		cv2.imshow("Image", clone)
-		cv2.waitKey(1)
-	image_pt = []
-	####### Append image points #########
-	image_pt.append(ans[4])
-	image_pt.append(ans[5])
-	image_pt.append(ans[3])
-	image_pt.append(ans[2])
-	image_pt.append(ans[0])
-	image_pt.append(ans[1])
-	########## Points in order ##########
-	image_points = getArray(image_pt)
-	print(image_points,size)
-	yaw,roll,pitch = getYRP(image_points,size)
-	feature_vec.append(image_pt)
+	for i in range(6):
+		for j in range(n):
+			single_vec[i*2+3] = single_vec[i*2+3] + feature_vec[j][i][0]/270
+			single_vec[i*2+4] = single_vec[i*2+4] + feature_vec[j][i][1]/270
+	for i in range(15):
+		single_vec[i] = single_vec[i]/n
+	return single_vec
 
+def rect_to_bb(rect):
+	x = rect.left()
+	y = rect.top()
+	w = rect.right() - x
+	h = rect.bottom() - y
+	# return a tuple of (x, y, w, h)
+	return (x, y, w, h)
+
+def detectSmiles(gray, frame, rect):
+	(x,y,w,h) = rect_to_bb(rect)
+	smile_cascade = cv2.CascadeClassifier('haarcascade_smile.xml') 
+	cv2.rectangle(frame, (x, y), ((x + w), (y + h)), (255, 0, 0), 2) 
+	roi_gray = gray[y:y + h, x:x + w] 
+	roi_color = frame[y:y + h, x:x + w] 
+	smiles = smile_cascade.detectMultiScale(roi_gray,
+            scaleFactor= 1.16,
+            minNeighbors=35,
+            minSize=(25, 25),
+            flags=cv2.CASCADE_SCALE_IMAGE)
+	print("-------")
+	print(smiles)
+	print("-------")
+
+def generateVideoFeatures(path):
+
+	detector = dlib.get_frontal_face_detector()
+	predictor = dlib.shape_predictor("shape_predictor_68_face_landmarks.dat")
+	count = 0
+	success = 1
+	vidObj = cv2.VideoCapture(path) 
+	feature_vec = []
+	ypr =[]
+
+	while count<10: 
+		success, image = vidObj.read()
+		if success:
+			count+=1
+			image = imutils.resize(image, width=500)
+			size = image.shape
+			gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+			# detect faces in the grayscale image
+			rects = detector(gray, 1)
+			# determine the facial landmarks for the face region, then
+			# convert the landmark (x, y)-coordinates to a NumPy array
+			if(len(rects) == 0):
+				continue
+			#detectSmiles(gray, image, rects[0])
+			shape = predictor(gray, rects[0])
+			shape = face_utils.shape_to_np(shape)
+			# nose, chin,left eye lc, right eye rc left mouth corner, right mouth corner
+			ans = []
+			# loop over the face parts individually
+			for (name, (i, j)) in face_utils.FACIAL_LANDMARKS_IDXS.items():
+				# clone the original image so we can draw on it, then
+				# display the name of the face part on the image
+				clone = image.copy()
+				cv2.putText(clone, name, (10, 30), cv2.FONT_HERSHEY_SIMPLEX,
+					0.7, (0, 0, 255), 2)
+				# loop over the subset of facial landmarks, drawing the
+				# specific face part
+				
+				for (x, y) in shape[i:j]:
+					cv2.circle(clone, (x, y), 1, (0, 0, 255), -1)
+				(x, y, w, h) = cv2.boundingRect(np.array([shape[i:j]]))
+				roi = image[y:y + h, x:x + w]
+				if name == "nose":
+					ans.append([x+w/2,y+h/2])
+				elif name == "jaw":
+					ans.append([x+w/2, y+h])
+				elif name == "mouth":
+					ans.append([x,y])
+					ans.append([x+w,y+h])
+				elif name == "right_eye":
+					ans.append([x+w,y+h/2])
+				elif name == "left_eye":
+					ans.append([x,y+h/2])
+				roi = imutils.resize(roi, width=250, inter=cv2.INTER_CUBIC)
+				# show the particular face part
+				
+				cv2.imshow("Image", clone)
+				cv2.waitKey(1)
+			image_pt = []
+			####### Append image points #########
+			image_pt.append(ans[4])
+			image_pt.append(ans[5])
+			image_pt.append(ans[3])
+			image_pt.append(ans[2])
+			image_pt.append(ans[0])
+			image_pt.append(ans[1])
+			########## Points in order ##########
+			image_points = getArray(image_pt)
+			#print(image_points,size)
+			yaw,roll,pitch = getYRP(image_points,size)
+			temp = []
+			temp.extend([yaw, roll, pitch])
+			ypr.append(temp)
+			feature_vec.append(image_pt)
+	single_vec = prepare_vector(ypr, feature_vec)
+	return single_vec
+print(generateVideoFeatures("P1.avi"))
 
 
 # mouth 239 155 253 162
