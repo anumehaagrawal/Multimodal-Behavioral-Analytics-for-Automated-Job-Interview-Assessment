@@ -6,7 +6,7 @@ import csv
 data = []
 finalData = []
 def calculateDuration(fname):
-	with contextlib.closing(wave.open(fname,'r')) as f:
+	with contextlib.closing(wave.open('/home/rosageorge97/MajorProject/Audio/' + fname,'r')) as f:
 		frames = f.getnframes()
 		rate = f.getframerate()
 		duration = frames / float(rate)
