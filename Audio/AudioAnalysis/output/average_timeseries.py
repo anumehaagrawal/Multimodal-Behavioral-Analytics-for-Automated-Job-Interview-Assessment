@@ -1,5 +1,7 @@
-import pandas as pd;
+import pandas as pd
 import csv
+import urllib
+import glob,os
 import parselmouth
 import numpy as np 
 import matplotlib.pyplot as plt
@@ -46,7 +48,6 @@ def convert_csv(filename):
     # 22-33 - Chroma vector 
     # 34 - Chroma Deviation
 
-    # df = pd.read_csv("P1_wav_mt.csv", header=None)
     df = pd.read_csv(filename, header=None)
     rows = len(df)
     avg_values = df.sum(axis = 0, skipna = True)/rows
@@ -54,22 +55,34 @@ def convert_csv(filename):
     return feature_vector
 
 def main():
-    snd = parselmouth.Sound("/home/sunitha/Documents/8th_sem/major_project/dataset/P1.wav")
-    power,intensity = get_base_features(snd)
-    duration,mean_pitch,min_pitch,max_pitch = pitch_values(snd)
-    spectrogram = get_spectrogram(snd)
-    audio_analysis = convert_csv("/home/sunitha/Documents/8th_sem/major_project/code/pyAudioAnalysis/output/P1_wav_st.csv")
-    
-    feature_vector= ["P1",power,intensity,duration,mean_pitch,min_pitch,max_pitch]
-    for value in audio_analysis:
-        feature_vector.append(value)
+    audio_files = []
+    path = '/home/rosageorge97/MajorProject/Audio/'
+    # path = "/home/sunitha/Documents/8th_sem/major_project/dataset/"
+    for filename in glob.glob(os.path.join(path, '*.wav')):
+        audio_files.append(filename)
 
-    with open('audio_features.csv', 'w', newline='') as file:
-        writer = csv.writer(file)
-        writer.writerow(feature_vector)
-    
-    # print(feature_vector)
-    # print(len(feature_vector))
+    print(audio_files)
+    i=1
+    for file in audio_files:
+        snd = parselmouth.Sound(file)
+        power,intensity = get_base_features(snd)
+        duration,mean_pitch,min_pitch,max_pitch = pitch_values(snd)
+        spectrogram = get_spectrogram(snd)
+        # print(file)
+        end_name = file.rsplit('/', 1)[-1]
+        csv_file = path+ end_name+"_st.csv"
+        audio_analysis = convert_csv(csv_file)
+        feature_vector= [end_name,power,intensity,duration,mean_pitch,min_pitch,max_pitch]
+        for value in audio_analysis:
+            feature_vector.append(value)
+        i+=1
+        with open('/home/rosageorge97/MajorProject/Results/audio_features.csv', 'a', newline='') as file:
+        # with open('audio_features.csv', 'a', newline='') as file:
+            writer = csv.writer(file)
+            writer.writerow(feature_vector)
+        
+        # print(feature_vector)
+        # print(len(feature_vector))
 
 if __name__ == "__main__":
     main()

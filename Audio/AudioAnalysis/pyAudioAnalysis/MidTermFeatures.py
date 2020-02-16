@@ -338,14 +338,14 @@ def mid_feature_extraction_to_file(file_path, mid_window, mid_step,
         if not(os.path.exists(output_file)):
                 print("Directory doesn't exist")
                 os.mkdir(output_file)
-        np.save(output_file + "P1_wav_st", short_features)
+        np.save(output_file + "_st", short_features)
         if plot:
             print("Short-term np file: " + output_file + "_st.npy saved")
         else:
             print("Error in creating numpy file")
         if store_csv:
             # store st features to CSV file
-            np.savetxt(output_file + "P1_wav_st.csv", short_features.T, delimiter=",")
+            np.savetxt(output_file + "_st.csv", short_features.T, delimiter=",")
             if plot:
                 print("Short-term CSV file: " + output_file + "_st.csv saved")
     # else:
