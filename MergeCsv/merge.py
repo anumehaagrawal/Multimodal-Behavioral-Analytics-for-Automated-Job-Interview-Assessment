@@ -12,7 +12,7 @@ with open('/home/rosageorge97/MajorProject/Emotion-Analysis-in-Multimodal-data/l
 		reader = csv.reader(file2)
 		for row in reader:
 			data2.append(row[1:])
-	return temp
+
 
 data2 = [1:]
 if len(data1) == len(data2)
