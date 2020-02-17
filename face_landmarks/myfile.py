@@ -5,6 +5,7 @@ import dlib
 import cv2
 import math
 import pandas as pd
+import os
 from keras.preprocessing.image import img_to_array
 from keras.models import load_model
 import warnings
@@ -177,11 +178,15 @@ def generateVideoFeatures(path):
 			feature_vec.append(image_pt)
 	single_vec = prepare_vector(ypr, feature_vec)
 	return single_vec
-#paths is the list of all paths of all video files
-paths = [ "P1.avi"]
+#give path name for video directory
+
+pathIn = "/Users/anumehaagrawal/Documents/Course_Work/MP/face_detect/face_landmarks/video"
+paths = os.listdir(pathIn)
+#paths = [ "P1.avi"]
+print(paths)
 vect = []
 for i in paths:
-	vec = generateVideoFeatures(i)
+	vec = generateVideoFeatures(pathIn+"/"+i)
 	vect.append(vec)
 
 my_df = pd.DataFrame(vect)
