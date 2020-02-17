@@ -5,6 +5,10 @@ import dlib
 import cv2
 import math
 import pandas as pd
+from keras.preprocessing.image import img_to_array
+from keras.models import load_model
+import warnings
+warnings.filterwarnings("ignore")
 
 model_points = np.array([
 							(0.0, 0.0, 0.0),             # Nose tip
@@ -75,21 +79,25 @@ def rect_to_bb(rect):
 	# return a tuple of (x, y, w, h)
 	return (x, y, w, h)
 
-def detectSmiles(gray, frame, rect):
-	(x,y,w,h) = rect_to_bb(rect)
-	smile_cascade = cv2.CascadeClassifier('haarcascade_smile.xml') 
-	cv2.rectangle(frame, (x, y), ((x + w), (y + h)), (255, 0, 0), 2) 
-	roi_gray = gray[y:y + h, x:x + w] 
-	roi_color = frame[y:y + h, x:x + w] 
-	smiles = smile_cascade.detectMultiScale(roi_gray,
-            scaleFactor= 1.16,
-            minNeighbors=35,
-            minSize=(25, 25),
-            flags=cv2.CASCADE_SCALE_IMAGE)
-	print("-------")
-	print(smiles)
-	print("-------")
+def detectSmilesCNN(gray,rects):
+	model = load_model("model.hdf5")
+	fX, fY, fW, fH = rect_to_bb(rects)
+	# extract the ROI of the face from the grayscale image,
+	# resize it to a fixed 28x28 pixels, and then prepare the
+	# ROI for classification via CNN
+	roi = gray[fY: fY + fH, fX: fX + fW]
+	roi = cv2.resize(roi, (28, 28))
+	roi = roi.astype("float") / 255.0
+	roi = img_to_array(roi)
+	roi = np.expand_dims(roi, axis = 0)
 
+	# determine the probabilities of both "smiling" and "not similing"
+	# then set the label accordingly
+	(notSmiling, smiling) = model.predict(roi)[0]
+	print(notSmiling, smiling)
+	label = "Smiling" if notSmiling < 0.6 else "Not Smiling"
+	print(label)
+	
 def generateVideoFeatures(path):
 
 	detector = dlib.get_frontal_face_detector()
@@ -100,7 +108,7 @@ def generateVideoFeatures(path):
 	feature_vec = []
 	ypr =[]
 
-	while count<10: 
+	while count<200: 
 		success, image = vidObj.read()
 		if success:
 			count+=1
@@ -114,6 +122,7 @@ def generateVideoFeatures(path):
 			if(len(rects) == 0):
 				continue
 			#detectSmiles(gray, image, rects[0])
+			detectSmilesCNN(gray,rects[0])
 			shape = predictor(gray, rects[0])
 			shape = face_utils.shape_to_np(shape)
 			# nose, chin,left eye lc, right eye rc left mouth corner, right mouth corner
