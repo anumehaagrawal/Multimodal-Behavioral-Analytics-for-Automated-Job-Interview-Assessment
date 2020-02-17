@@ -15,12 +15,10 @@ with open('/home/rosageorge97/MajorProject/Emotion-Analysis-in-Multimodal-data/l
 
 
 data2 = data2[1:]
+
 if len(data1) == len(data2)
-	for i in range(len(data1)):
-		for j in range(len(data2)):
-			data1[i].append(data2[i][j])
-
-
+	for ptr in range(len(data1)):
+		data1[ptr] = data1[ptr] + data2[ptr]
 
 	with open('/home/rosageorge97/MajorProject/Results/lexical_features_merged.csv', 'w', newline='') as file:
 			writer = csv.writer(file)
