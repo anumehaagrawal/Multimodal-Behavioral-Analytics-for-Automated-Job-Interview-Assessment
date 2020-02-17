@@ -14,7 +14,7 @@ with open('/home/rosageorge97/MajorProject/Emotion-Analysis-in-Multimodal-data/l
 			data2.append(row[1:])
 
 
-data2 = [1:]
+data2 = data2[1:]
 if len(data1) == len(data2)
 	for i in range(len(data1)):
 		for j in range(len(data2)):
@@ -24,6 +24,6 @@ if len(data1) == len(data2)
 
 	with open('/home/rosageorge97/MajorProject/Results/lexical_features_merged.csv', 'w', newline='') as file:
 			writer = csv.writer(file)
-			writer.writerows(finalData)
+			writer.writerows(data1)
 else:
 	print("Error: Length not equal")
