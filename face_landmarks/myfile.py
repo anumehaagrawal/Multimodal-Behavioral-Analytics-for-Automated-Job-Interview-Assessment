@@ -10,6 +10,7 @@ from keras.models import load_model
 import warnings
 warnings.filterwarnings("ignore")
 
+smiles = []
 model_points = np.array([
 							(0.0, 0.0, 0.0),             # Nose tip
 							(0.0, -330.0, -65.0),        # Chin
@@ -94,10 +95,11 @@ def detectSmilesCNN(gray,rects):
 	# determine the probabilities of both "smiling" and "not similing"
 	# then set the label accordingly
 	(notSmiling, smiling) = model.predict(roi)[0]
-	print(notSmiling, smiling)
+	#print(notSmiling, smiling)
 	label = "Smiling" if notSmiling < 0.6 else "Not Smiling"
-	print(label)
-	
+	smiles.append(label)
+	#print(label)
+
 def generateVideoFeatures(path):
 
 	detector = dlib.get_frontal_face_detector()
@@ -108,7 +110,7 @@ def generateVideoFeatures(path):
 	feature_vec = []
 	ypr =[]
 
-	while count<200: 
+	while success: 
 		success, image = vidObj.read()
 		if success:
 			count+=1
@@ -155,8 +157,8 @@ def generateVideoFeatures(path):
 				roi = imutils.resize(roi, width=250, inter=cv2.INTER_CUBIC)
 				# show the particular face part
 				
-				cv2.imshow("Image", clone)
-				cv2.waitKey(1)
+				# cv2.imshow("Image", clone)
+				# cv2.waitKey(1)
 			image_pt = []
 			####### Append image points #########
 			image_pt.append(ans[4])
@@ -175,6 +177,7 @@ def generateVideoFeatures(path):
 			feature_vec.append(image_pt)
 	single_vec = prepare_vector(ypr, feature_vec)
 	return single_vec
+#paths is the list of all paths of all video files
 paths = [ "P1.avi"]
 vect = []
 for i in paths:
@@ -183,6 +186,8 @@ for i in paths:
 
 my_df = pd.DataFrame(vect)
 my_df.to_csv('out_face.csv', index=False, header=False)
+df = pd.DataFrame(smiles)
+df.to_csv('smiles.csv', index=False, header=False)
 # mouth 239 155 253 162
 # inner_mouth 240 155 251 160
 # right_eyebrow 234 133 245 139
