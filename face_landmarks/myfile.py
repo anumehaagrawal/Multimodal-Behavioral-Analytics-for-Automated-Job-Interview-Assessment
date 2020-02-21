@@ -10,8 +10,8 @@ from keras.preprocessing.image import img_to_array
 from keras.models import load_model
 import warnings
 warnings.filterwarnings("ignore")
+model = load_model("model.hdf5")
 
-smiles = []
 model_points = np.array([
 							(0.0, 0.0, 0.0),             # Nose tip
 							(0.0, -330.0, -65.0),        # Chin
@@ -60,6 +60,8 @@ def getArray(landmarks):
 	return image_points
 def prepare_vector(ypr, feature_vec):
 	n = len(ypr)
+	if(n==0):
+		return []
 	single_vec = [0 for i in range(15)]
 	for j in range(3):
 		for i in range(n):
@@ -82,23 +84,27 @@ def rect_to_bb(rect):
 	return (x, y, w, h)
 
 def detectSmilesCNN(gray,rects):
-	model = load_model("model.hdf5")
+	
 	fX, fY, fW, fH = rect_to_bb(rects)
 	# extract the ROI of the face from the grayscale image,
 	# resize it to a fixed 28x28 pixels, and then prepare the
 	# ROI for classification via CNN
 	roi = gray[fY: fY + fH, fX: fX + fW]
-	roi = cv2.resize(roi, (28, 28))
-	roi = roi.astype("float") / 255.0
-	roi = img_to_array(roi)
-	roi = np.expand_dims(roi, axis = 0)
+	try:
+		roi = cv2.resize(roi, (28, 28))
+		roi = roi.astype("float") / 255.0
+		roi = img_to_array(roi)
+		roi = np.expand_dims(roi, axis = 0)
 
-	# determine the probabilities of both "smiling" and "not similing"
-	# then set the label accordingly
-	(notSmiling, smiling) = model.predict(roi)[0]
-	#print(notSmiling, smiling)
-	label = "Smiling" if notSmiling < 0.6 else "Not Smiling"
-	smiles.append(label)
+		# determine the probabilities of both "smiling" and "not similing"
+		# then set the label accordingly
+		(notSmiling, smiling) = model.predict(roi)[0]
+		#print(notSmiling, smiling)
+		label = "Smiling" if notSmiling < 0.6 else "Not Smiling"
+		smiles.append(label)
+	except Exception as e:
+		print(e)
+
 	#print(label)
 
 def generateVideoFeatures(path):
@@ -111,11 +117,14 @@ def generateVideoFeatures(path):
 	feature_vec = []
 	ypr =[]
 
-	while success: 
+	while count<75: 
 		success, image = vidObj.read()
 		if success:
 			count+=1
-			image = imutils.resize(image, width=500)
+			try:
+				image = imutils.resize(image, width=500)
+			except:
+				continue
 			size = image.shape
 			gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 			# detect faces in the grayscale image
@@ -155,7 +164,7 @@ def generateVideoFeatures(path):
 					ans.append([x+w,y+h/2])
 				elif name == "left_eye":
 					ans.append([x,y+h/2])
-				roi = imutils.resize(roi, width=250, inter=cv2.INTER_CUBIC)
+				
 				# show the particular face part
 				
 				# cv2.imshow("Image", clone)
@@ -176,30 +185,31 @@ def generateVideoFeatures(path):
 			temp.extend([yaw, roll, pitch])
 			ypr.append(temp)
 			feature_vec.append(image_pt)
+		else:
+			return []
 	single_vec = prepare_vector(ypr, feature_vec)
 	return single_vec
 #give path name for video directory
 
-pathIn = "/Users/anumehaagrawal/Documents/Course_Work/MP/face_detect/face_landmarks/video"
+pathIn = "/Users/anumehaagrawal/Documents/Course_Work/MP/face_detect/face_landmarks/Videos"
 paths = os.listdir(pathIn)
 #paths = [ "P1.avi"]
+pathD = "/Users/anumehaagrawal/Documents/Course_Work/MP/face_detect/face_landmarks/Results"
+done = os.listdir(pathD)
 print(paths)
-vect = []
-for i in paths:
-	vec = generateVideoFeatures(pathIn+"/"+i)
-	vect.append(vec)
+#done = ["P8.avi", "P58.avi", "P59.avi", "P60.avi","P64.avi","P62.avi","P63.avi","P77.avi","P76.avi", "P65.avi", "P66.avi", "P67.avi", "P71.avi", "P70.avi", "P72.avi", "P73.avi", "P74.avi"]
 
-my_df = pd.DataFrame(vect)
-my_df.to_csv('out_face.csv', index=False, header=False)
-df = pd.DataFrame(smiles)
-df.to_csv('smiles.csv', index=False, header=False)
-# mouth 239 155 253 162
-# inner_mouth 240 155 251 160
-# right_eyebrow 234 133 245 139
-# left_eyebrow 249 137 264 141
-# right_eye 237 139 244 142
-# left_eye 252 142 260 144
-# nose 241 141 250 156
-# jaw 234 134 270 168
-	
-	
+for i in paths:
+	vect = []
+	smiles = []
+	if 'out_face'+i+'.csv' in done:
+		continue
+	print('Processing for ' + str(i))
+	vec = generateVideoFeatures(pathIn+"/"+i)
+	vect.append([i] + vec)
+	my_df = pd.DataFrame(vect)
+	my_df.to_csv('Results/out_face'+i+'.csv', index=False, header=False)
+	df = pd.DataFrame(smiles)
+	df.to_csv('Results/smiles'+i+'.csv', index=False, header=False)
+	print('Done' + str(i))
+
