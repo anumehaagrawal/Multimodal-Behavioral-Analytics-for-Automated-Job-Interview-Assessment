@@ -212,4 +212,3 @@ for i in paths:
 	df = pd.DataFrame(smiles)
 	df.to_csv('Results/smiles'+i+'.csv', index=False, header=False)
 	print('Done' + str(i))
-
