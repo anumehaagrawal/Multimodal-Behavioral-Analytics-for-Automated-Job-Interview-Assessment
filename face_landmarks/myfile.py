@@ -114,7 +114,7 @@ def generateVideoFeatures(path):
 	while success: 
 		success, image = vidObj.read()
 		if success:
-			count+=1
+			count+=75
 			image = imutils.resize(image, width=500)
 			size = image.shape
 			gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
@@ -180,19 +180,26 @@ def generateVideoFeatures(path):
 	return single_vec
 #give path name for video directory
 
-pathIn = "/Users/anumehaagrawal/Documents/Course_Work/MP/face_detect/face_landmarks/video"
+pathIn = ""
 paths = os.listdir(pathIn)
 #paths = [ "P1.avi"]
 print(paths)
 vect = []
 for i in paths:
+	print('Processing for ' + str(i))
 	vec = generateVideoFeatures(pathIn+"/"+i)
-	vect.append(vec)
+	vect.append([i] + vec)
+	my_df = pd.DataFrame(vect)
+	my_df.to_csv('out_face.csv', index=False, header=False)
+	df = pd.DataFrame(smiles)
+	df.to_csv('smiles.csv', index=False, header=False)
+	print('Done' + str(i))
+
 
 my_df = pd.DataFrame(vect)
-my_df.to_csv('out_face.csv', index=False, header=False)
+my_df.to_csv('Results/out_face.csv', index=False, header=False)
 df = pd.DataFrame(smiles)
-df.to_csv('smiles.csv', index=False, header=False)
+df.to_csv('Results/smiles.csv', index=False, header=False)
 # mouth 239 155 253 162
 # inner_mouth 240 155 251 160
 # right_eyebrow 234 133 245 139
